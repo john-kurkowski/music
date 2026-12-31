@@ -1,5 +1,8 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
+
 enum class Action { ignore, cue, touch, release, move, fader };
 
 struct Event {
@@ -14,6 +17,10 @@ inline Event decode(int status, int key, int value) {
     if ((status == 0x90 || status == 0x80) && key == 54)
         return {status == 0x90 && value ? Action::touch : Action::release};
 
+    // Hosts can send these on transport stop while the deck is free-running.
+    if (status == 0xb0 && (key == 120 || key == 123))
+        return {Action::cue};
+
     if (status == 0xb0 && key == 34)
         return {Action::move, value - 64};
 
@@ -22,9 +29,6 @@ inline Event decode(int status, int key, int value) {
 
     return {Action::ignore};
 }
-
-#include <algorithm>
-#include <cmath>
 
 struct Settings {
     double milliseconds = 1.5;

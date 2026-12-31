@@ -15,8 +15,10 @@ class Scratch final : public juce::AudioProcessor {
     std::atomic<int> generation{0};
     juce::ThreadPool loader{1};
 
+    double hostRate = 48000;
+
     void resetDeck() {
-        deck.prepare(sample.rate > 0 ? sample.rate : 48000, getSampleRate() > 0 ? getSampleRate() : 48000);
+        deck.prepare(sample.rate > 0 ? sample.rate : 48000, hostRate);
         deck.park(cue.load() * std::max(0, sample.audio.getNumSamples() - 1));
     }
 
@@ -50,6 +52,7 @@ class Scratch final : public juce::AudioProcessor {
             cue = 0;
 
         resetDeck();
+        head = cue.load();
         ++revision;
     }
 
@@ -78,7 +81,17 @@ public:
         return sample.path;
     }
 
-    void prepareToPlay(double, int) override { resetDeck(); }
+    void prepareToPlay(double rate, int) override {
+        const juce::ScopedLock lock(getCallbackLock());
+        hostRate = rate;
+        resetDeck();
+    }
+
+    void reset() override {
+        const juce::ScopedLock lock(getCallbackLock());
+        resetDeck();
+    }
+
     void releaseResources() override {}
 
     void processBlock(juce::AudioBuffer<float>& audio, juce::MidiBuffer& midi) override {
@@ -86,7 +99,7 @@ public:
         audio.clear();
 
         const auto length = sample.audio.getNumSamples();
-        if (!length) {
+        if (!length || !audio.getNumChannels()) {
             midi.clear();
             return;
         }

@@ -9,7 +9,7 @@ void check(bool pass, const char* name) {
     }
 }
 
-void testDeck() {
+void testMapping() {
     check(decode(0x90, 12, 127).type == Action::cue, "deck one cue");
     check(decode(0x91, 12, 127).type == Action::ignore, "deck two isolation");
     check(decode(0x90, 54, 0).type == Action::release, "zero velocity release");
@@ -17,6 +17,10 @@ void testDeck() {
     check(decode(0xb6, 31, 125).value == 125, "mixer position");
     check(decode(0xb0, 31, 125).type == Action::ignore, "mixer channel isolation");
 
+    check(decode(0xb0, 123, 0).type == Action::cue, "transport stop parks the deck");
+}
+
+void testJog() {
     Deck deck;
     deck.prepare(1000, 1000);
     Settings settings{1};
@@ -32,7 +36,11 @@ void testDeck() {
 
     deck.handle(decode(0x90, 12, 127), settings, 15);
     check(deck.position == 15 && deck.advance(settings, 100) == 0, "cue closes gate and resets position");
+}
 
+void testCutDuringPlayback() {
+    Deck deck;
+    Settings settings{1};
     deck.prepare(1000, 2000);
     deck.handle({Action::touch}, settings, 0);
     deck.handle({Action::release}, settings, 0);
@@ -63,8 +71,14 @@ void testDeck() {
         deck.advance(settings, 4);
 
     check(deck.position == 0 && deck.advance(settings, 4) == 0, "silent hold at first frame");
+}
 
-    settings.reverse = true;
+void testReverse() {
+    Deck deck;
+    Settings settings{1, 3, true};
+    deck.prepare(1000, 2000);
+    deck.handle({Action::touch}, settings, 0);
+    deck.handle({Action::fader, 0}, settings, 0);
     deck.handle({Action::release}, settings, 0);
     check(deck.advance(settings, 4) == 0, "reverse closes at left edge");
 
@@ -79,9 +93,7 @@ void waitForLoad(Scratch& instrument) {
     check(instrument.revision > 0, "WAV load finished");
 }
 
-void testProject() {
-    juce::TemporaryFile source(".wav");
-    auto file = source.getFile();
+juce::MemoryBlock makeProject(const juce::File& file) {
     {
         juce::WavAudioFormat wav;
         std::unique_ptr<juce::AudioFormatWriter> writer(
@@ -105,8 +117,12 @@ void testProject() {
     juce::MemoryBlock state;
     instrument.getStateInformation(state);
 
+    return state;
+}
+
+void testReplay(const juce::MemoryBlock& state) {
     Scratch restored;
-    restored.setRateAndBufferSizeDetails(48000, 512);
+    restored.prepareToPlay(48000, 512);
     restored.setStateInformation(state.getData(), int(state.getSize()));
 
     check(restored.cue == 0.25 && restored.sensitivity == 2 && restored.cut == 5 && restored.reverse,
@@ -137,7 +153,11 @@ void testProject() {
         check(restored.head == 0.252, "repeatable net displacement across blocks");
         check(audio.getMagnitude(0, 512) == 0, "stationary silence");
     }
+}
 
+void testRelink(const juce::MemoryBlock& state, const juce::File& file) {
+    juce::AudioBuffer<float> audio(2, 512);
+    juce::MidiBuffer events;
     juce::TemporaryFile relocated(".wav");
     auto moved = relocated.getFile();
     check(file.moveFileTo(moved), "move fixture");
@@ -160,6 +180,14 @@ void testProject() {
 
 int main() {
     juce::ScopedJuceInitialiser_GUI init;
-    testDeck();
-    testProject();
+    testMapping();
+    testJog();
+    testCutDuringPlayback();
+    testReverse();
+
+    juce::TemporaryFile source(".wav");
+    const auto state = makeProject(source.getFile());
+
+    testReplay(state);
+    testRelink(state, source.getFile());
 }

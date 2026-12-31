@@ -9,9 +9,9 @@
 
 - [x] 2.1 Map touch, jog, cue and fader to portable engine events. Test signed repeats, channel isolation and reset.
 - [x] 2.2 Implement bidirectional playback, hold, release and fader ramps. Test fixed ramp samples across rates, block boundaries, file edges and cuts.
-- [ ] 2.3 Add asynchronous WAV loading, zoomable waveform cueing, sensitivity, cut-in and reverse. Test state restoration and missing-file relinking.
+- [x] 2.3 Add asynchronous WAV loading, zoomable waveform cueing, sensitivity, cut-in and reverse. Test state restoration and missing-file relinking.
 
 ## 3. Verify the production workflow
 
 - [ ] 3.1 Record a phrase on the FLX4, tune response by ear and compare duplicated takes after reopening and rendering with hardware disconnected.
-- [ ] 3.2 Document REAPER routing, cue and fader initialization, sample management and tested configurations.
+- [x] 3.2 Document REAPER routing, cue and fader initialization, sample management and tested configurations.
