@@ -100,7 +100,9 @@ def render_mocks(
         mock.patch(
             "music.commands.render.result.summary_stats_for_file"
         ) as mock_summary_stats,
-        mock.patch("music.utils.project.ExtendedProject") as mock_project_class,
+        mock.patch(
+            "music.commands.render.command.ExtendedProject"
+        ) as mock_project_class,
         mock.patch(
             "music.commands.render.process.RenderResult.duration_delta",
             new_callable=mock.PropertyMock,

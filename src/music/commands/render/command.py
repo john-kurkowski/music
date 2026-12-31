@@ -23,7 +23,7 @@ import music.commands.render.process
 import music.commands.upload.process
 import music.utils
 import music.utils.http
-from music.utils import project
+from music.utils.project import ExtendedProject
 from music.utils.songversion import SongVersion
 
 from .consts import SWS_ERROR_SENTINEL
@@ -180,9 +180,9 @@ async def main(
     parsed_additional_headers = {**email.message_from_string(additional_headers)}
 
     projects = _validate_global_render_settings(
-        (project.ExtendedProject.get_or_open(path) for path in project_dirs)
+        (ExtendedProject.get_or_open(path) for path in project_dirs)
         if project_dirs
-        else iter((project.ExtendedProject(),))
+        else iter((ExtendedProject(),))
     )
 
     versions = {
@@ -227,7 +227,7 @@ class _Command:
     upload: bool
     upload_existing: bool
     project_count: int
-    projects: Iterator[project.ExtendedProject]
+    projects: Iterator[ExtendedProject]
     versions: Collection[SongVersion]
 
     def __post_init__(
@@ -280,7 +280,7 @@ class _Command:
     async def _render_project(
         self,
         client: music.utils.http.ClientSession,
-        project: project.ExtendedProject,
+        project: ExtendedProject,
         managed_renders: ManagedRenderResults,
         *,
         keep_render_dialog_open: bool,
@@ -343,7 +343,7 @@ class _Command:
 
 
 def _existing_render_items(
-    project: project.ExtendedProject, versions: Collection[SongVersion]
+    project: ExtendedProject, versions: Collection[SongVersion]
 ) -> list[music.commands.upload.process.UploadItem]:
     """Return a project's existing render files to upload.
 
@@ -381,8 +381,8 @@ def _report(
 
 
 def _validate_global_render_settings(
-    projects: Iterator[project.ExtendedProject],
-) -> Iterator[project.ExtendedProject]:
+    projects: Iterator[ExtendedProject],
+) -> Iterator[ExtendedProject]:
     """Validate global render settings.
 
     Raises if any settings would mess up a render.
